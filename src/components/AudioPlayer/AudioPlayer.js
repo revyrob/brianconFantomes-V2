@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useContext } from "react";
 import { supabase } from "../../lib/supabase";
 import { LanguageContext } from "../../Language";
+import Flags from "../Flags/Flags";
 
 const CHAPTER_NAMES = [
   "Porte de Pignerol",
@@ -217,13 +218,14 @@ function AudioPlayer({ product }) {
             <button
               key={l}
               onClick={() => setActiveLang(l)}
-              className={`px-5 py-2 rounded-full text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium transition-colors ${
                 activeLang === l
                   ? "bg-yellow-400 text-gray-900"
                   : "bg-gray-700 text-gray-300 hover:bg-gray-600"
               }`}
             >
-              {l === "fr" ? "🇫🇷 Français" : "🇬🇧 English"}
+              <Flags product={l} className="h-4 w-6" />
+              {l === "fr" ? "Français" : "English"}
             </button>
           ))}
         </div>
@@ -296,14 +298,14 @@ function AudioPlayer({ product }) {
                   }
                 >
                   <img
-                    src={`/images/routePhotos/arret${chapter}.jpg`}
+                    src={`/images/routePhotos/arret${chapter}.webp`}
                     alt={name}
                     className="w-10 h-10 rounded-md object-cover grayscale contrast-125 hover:opacity-80 transition-opacity"
                   />
                 </button>
                 <span
                   className={`font-mono text-xs flex-shrink-0 ${
-                    isActive ? "text-yellow-400" : "text-gray-500"
+                    isActive ? "text-yellow-400" : "text-gray-300"
                   }`}
                 >
                   Ch.{chapter}
@@ -317,7 +319,7 @@ function AudioPlayer({ product }) {
                   "⏸"
                 ) : (
                   <span
-                    className={isCached ? "text-yellow-400" : "text-gray-500"}
+                    className={isCached ? "text-yellow-400" : "text-gray-300"}
                     title={
                       isCached
                         ? isFrenchUI
@@ -335,7 +337,7 @@ function AudioPlayer({ product }) {
         })}
       </div>
 
-      <p className="text-gray-600 text-xs text-center mt-4">
+      <p className="text-gray-300 text-xs text-center mt-4">
         {isFrenchUI
           ? "📶 Les chapitres écoutés sont mis en cache automatiquement pour une utilisation hors ligne."
           : "📶 Played chapters are automatically cached for offline use."}
@@ -358,7 +360,7 @@ function AudioPlayer({ product }) {
               ×
             </button>
             <img
-              src={`/images/routePhotos/arret${lightboxChapter}.jpg`}
+              src={`/images/routePhotos/arret${lightboxChapter}.webp`}
               alt={CHAPTER_NAMES[lightboxChapter - 1]}
               className="w-full h-full sm:h-auto object-cover grayscale contrast-125"
             />

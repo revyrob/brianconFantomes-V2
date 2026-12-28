@@ -3,25 +3,23 @@ import { useNavigate } from "react-router-dom";
 import { LanguageContext } from "../../Language";
 import { useAuth } from "../../hooks/useAuth";
 import PurchaseModal from "../Purchase/PurchaseModal";
+import Flags from "../Flags/Flags";
 
 const PRODUCTS = [
   {
     id: "fr",
-    flag: "🇫🇷",
     labelFr: "Version Française",
     labelEn: "French Version",
     price: "5",
   },
   {
     id: "en",
-    flag: "🇬🇧",
     labelFr: "Version Anglaise",
     labelEn: "English Version",
     price: "5",
   },
   {
     id: "both",
-    flag: "🇫🇷🇬🇧",
     labelFr: "Les Deux",
     labelEn: "Both Languages",
     price: "8",
@@ -107,7 +105,7 @@ function AudioBookLink() {
         {!loading && isPaid && (
           <div className="text-center py-6">
             <p className="text-white font-oswald text-xl mb-1">{t.tourReady}</p>
-            <p className="text-gray-500 text-xs mb-5">
+            <p className="text-gray-300 text-xs mb-5">
               {isFrench ? `Accès jusqu'au ` : "Access until "}
               <span className="text-yellow-400">{expiryLabel}</span>
             </p>
@@ -138,7 +136,7 @@ function AudioBookLink() {
 
         {!loading && !isPaid && (
           <>
-            <h2 className="text-gray-400 text-center text-xs uppercase tracking-widest mb-5">
+            <h2 className="text-gray-300 text-center text-sm uppercase tracking-widest mb-5">
               {isFrench ? "Achetez directement" : "Buy directly"}
             </h2>
 
@@ -149,7 +147,9 @@ function AudioBookLink() {
                   onClick={() => setSelectedProduct(p.id)}
                   className="bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-yellow-400 rounded-xl p-6 text-center transition-all cursor-pointer"
                 >
-                  <div className="text-3xl mb-2">{p.flag}</div>
+                  <div className="mb-3">
+                    <Flags product={p.id} />
+                  </div>
                   <div className="text-white font-semibold text-sm mb-2">
                     {isFrench ? p.labelFr : p.labelEn}
                   </div>
@@ -165,7 +165,7 @@ function AudioBookLink() {
               ))}
             </div>
 
-            <p className="text-gray-600 text-xs text-center mt-5">
+            <p className="text-gray-300 text-xs text-center mt-5">
               {isFrench
                 ? "Paiement sécurisé via Stripe. Accès 7 jours, écoute hors ligne."
                 : "Secure payment via Stripe. 7-day access, offline playback."}

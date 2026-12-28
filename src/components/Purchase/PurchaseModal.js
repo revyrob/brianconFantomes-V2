@@ -10,11 +10,12 @@ import { stripePromise } from "../../lib/stripe";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../hooks/useAuth";
 import { LanguageContext } from "../../Language";
+import Flags from "../Flags/Flags";
 
 const PRODUCT_LABELS = {
-  fr: { fr: "🇫🇷 Version Française", en: "🇫🇷 French Version" },
-  en: { fr: "🇬🇧 Version Anglaise", en: "🇬🇧 English Version" },
-  both: { fr: "🇫🇷🇬🇧 Les Deux", en: "🇫🇷🇬🇧 Both Languages" },
+  fr: { fr: "Version Française", en: "French Version" },
+  en: { fr: "Version Anglaise", en: "English Version" },
+  both: { fr: "Les Deux", en: "Both Languages" },
 };
 const PRICES = { fr: "5", en: "5", both: "8" };
 
@@ -214,7 +215,10 @@ function PurchaseModal({ product, onClose, onSuccess }) {
         {/* Header */}
         {step !== "success" && !isLoginOnly && (
           <div className="mb-6">
-            <p className="text-white font-oswald text-2xl">{productLabel}</p>
+            <p className="text-white font-oswald text-2xl flex items-center gap-3">
+              <Flags product={product} />
+              {productLabel}
+            </p>
             <p className="text-yellow-300 text-4xl font-bold">€{price}</p>
           </div>
         )}
@@ -241,7 +245,7 @@ function PurchaseModal({ product, onClose, onSuccess }) {
                   className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${
                     authMode === mode
                       ? "bg-gray-900 text-white"
-                      : "text-gray-400 hover:text-white"
+                      : "text-gray-300 hover:text-white"
                   }`}
                 >
                   {mode === "register"
@@ -321,7 +325,7 @@ function PurchaseModal({ product, onClose, onSuccess }) {
             {/* OAuth divider */}
             <div className="relative flex items-center my-4">
               <div className="flex-grow border-t border-gray-600" />
-              <span className="mx-3 text-gray-500 text-xs shrink-0">
+              <span className="mx-3 text-gray-300 text-xs shrink-0">
                 {isFr ? "ou continuer avec" : "or continue with"}
               </span>
               <div className="flex-grow border-t border-gray-600" />
@@ -358,13 +362,13 @@ function PurchaseModal({ product, onClose, onSuccess }) {
               <button
                 type="button"
                 onClick={() => navigate("/forgot-password")}
-                className="block text-center text-xs text-gray-500 hover:text-gray-300 transition-colors mt-1"
+                className="block text-center text-xs text-gray-300 hover:text-white transition-colors mt-1"
               >
                 {isFr ? "Mot de passe oublié ?" : "Forgot password?"}
               </button>
             )}
 
-            <p className="text-gray-500 text-xs text-center mt-4">
+            <p className="text-gray-300 text-xs text-center mt-4">
               {isFr
                 ? "🔒 Votre compte vous donne accès aux fichiers audio pendant 7 jours après l'achat."
                 : "🔒 Your account gives access to the audio files for 7 days after purchase."}
@@ -425,7 +429,7 @@ function PurchaseModal({ product, onClose, onSuccess }) {
             <p className="text-red-400 mb-2">
               {isFr ? "Une erreur s'est produite." : "An error occurred."}
             </p>
-            <p className="text-gray-500 text-xs mb-4">{errorMsg}</p>
+            <p className="text-gray-300 text-xs mb-4">{errorMsg}</p>
             <button
               onClick={() => {
                 setStep("payment");
@@ -517,7 +521,7 @@ function CheckoutForm({ session, isFr, product, onConfirm }) {
           <rect width="48" height="16" rx="2" fill="#2E77BC"/>
           <text x="4" y="12" fontFamily="Arial" fontWeight="bold" fontSize="8" fill="#FFFFFF" letterSpacing="0.3">AMEX</text>
         </svg>
-        <span className="text-gray-500 text-xs ml-auto">& more</span>
+        <span className="text-gray-300 text-xs ml-auto">& more</span>
       </div>
 
       <PaymentElement />
@@ -547,7 +551,7 @@ function CheckoutForm({ session, isFr, product, onConfirm }) {
             <text x="8" y="17" fontFamily="Arial" fontWeight="bold" fontSize="12" fill="#FFFFFF" letterSpacing="0.3">stripe</text>
           </svg>
         </div>
-        <p className="text-gray-600 text-xs text-center">
+        <p className="text-gray-300 text-xs text-center">
           {isFr
             ? "Vos coordonnées bancaires sont chiffrées et jamais stockées sur nos serveurs."
             : "Your card details are encrypted and never stored on our servers."}

@@ -1,8 +1,8 @@
 import { useContext } from "react";
 import { LanguageContext } from "../../Language";
 
-const MAP_FULL = "/images/map/briancon-map-2246.jpg";
-const MAP_MEDIUM = "/images/map/briancon-map-1200.jpg";
+const MAP_FULL = "/images/map/briancon-map-2246.webp";
+const MAP_MEDIUM = "/images/map/briancon-map-1200.webp";
 
 const TEXT = {
   fr: {
