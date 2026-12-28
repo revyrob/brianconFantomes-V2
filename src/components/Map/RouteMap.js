@@ -62,7 +62,7 @@ function makeBindStopPopupAndTooltip(lang) {
     const chpt = feature.properties?.Chpt;
     const name = feature.properties?.name?.[lang];
     const label = name || (chpt ? `Ch.${chpt}` : "");
-    const imgSrc = chpt ? `/images/routePhotos/arret${chpt}.jpg` : null;
+    const imgSrc = chpt ? `/images/routePhotos/arret${chpt}.webp` : null;
 
     layer.bindPopup(
       `<div style="text-align:center;min-width:160px;">

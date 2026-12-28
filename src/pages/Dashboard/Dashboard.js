@@ -42,7 +42,7 @@ function Dashboard() {
 
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-white font-oswald text-xl">{t.title}</h2>
-          <span className="text-gray-500 text-xs">
+          <span className="text-gray-300 text-xs">
             {isFrench ? `Accès jusqu'au ` : "Access until "}
             <span className="text-yellow-400">{expiryLabel}</span>
           </span>

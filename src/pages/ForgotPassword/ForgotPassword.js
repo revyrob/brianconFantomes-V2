@@ -56,7 +56,7 @@ export default function ForgotPassword() {
               <strong className="text-white">{email}</strong>, you'll receive a
               password reset link within a few minutes.
             </p>
-            <p className="text-gray-500 text-xs">
+            <p className="text-gray-300 text-xs">
               The link expires in 1 hour and can only be used once.
             </p>
             <Link
@@ -117,7 +117,7 @@ export default function ForgotPassword() {
 
             <Link
               to="/"
-              className="text-center text-xs text-gray-500 hover:text-gray-300 transition-colors"
+              className="text-center text-xs text-gray-300 hover:text-white transition-colors"
             >
               Back to Home
             </Link>

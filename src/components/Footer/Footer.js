@@ -1,8 +1,8 @@
-import facebook from "../../assets/photos/facebook.png";
-import insta from "../../assets/photos/insta-icon.png";
-import tripAdvisor from "../../assets/photos/tripadvisor.png";
-import logo from "../../assets/logo/logoskull.png";
-import mail from "../../assets/icons/mail-icon.png";
+import facebook from "../../assets/photos/facebook.webp";
+import insta from "../../assets/photos/insta-icon.webp";
+import tripAdvisor from "../../assets/photos/tripadvisor.webp";
+import logo from "../../assets/logo/logoskull.webp";
+import mail from "../../assets/icons/mail-icon.webp";
 import spotify from "../../assets/icons/spotify-icon.svg";
 import { useRef } from "react";
 import { useInView } from "framer-motion";

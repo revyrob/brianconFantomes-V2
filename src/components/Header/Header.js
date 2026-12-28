@@ -1,7 +1,7 @@
 import * as React from "react";
-import logo from "../../assets/logo/logoskull.png";
-import englishFlag from "../../assets/photos/englishFlag.jpg";
-import frenchFlag from "../../assets/photos/frenchFlag.jpg";
+import logo from "../../assets/logo/logoskull.webp";
+import englishFlag from "../../assets/photos/englishFlag.webp";
+import frenchFlag from "../../assets/photos/frenchFlag.webp";
 import { useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Avatar from "@mui/material/Avatar";

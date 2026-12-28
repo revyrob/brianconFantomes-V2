@@ -1,23 +1,33 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
+
+const SLIDES = [
+  "/images/book.webp",
+  "/images/brianconNight.webp",
+  "/images/gargouille1.webp",
+];
+
+const AUTOPLAY_MS = 5000;
 
 const Carousel = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  const data = [
-    "../../images/book.jpg",
-    "../../images/brianconNight.jpg",
-    "../../images/gargouille1.jpg",
-  ];
-
   const prevSlide = () => {
-    setCurrentSlide(currentSlide === 0 ? 2 : (prev) => prev - 1);
+    setCurrentSlide((prev) => (prev === 0 ? SLIDES.length - 1 : prev - 1));
   };
 
   const nextSlide = () => {
-    setCurrentSlide(currentSlide === 2 ? 0 : (prev) => prev + 1);
+    setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
   };
+
+  // Advance automatically. Depending on currentSlide restarts the timer after
+  // every change, so using the arrows always gives a full interval.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(nextSlide, AUTOPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [currentSlide]);
 
   return (
     <>
@@ -31,17 +41,17 @@ const Carousel = () => {
           >
             <img
               className="w-screen h-full object-cover"
-              src={data[0]}
+              src={SLIDES[0]}
               alt="book with headphones"
             ></img>
             <img
               className="w-screen h-full object-cover object-center"
-              src={data[1]}
+              src={SLIDES[1]}
               alt="braincon night"
             ></img>
             <img
               className="w-screen h-full object-cover"
-              src={data[2]}
+              src={SLIDES[2]}
               alt="gargouille"
             ></img>
           </div>

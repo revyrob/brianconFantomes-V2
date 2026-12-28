@@ -11,7 +11,7 @@ import Menu from "@mui/material/Menu";
 import MenuIcon from "@mui/icons-material/Menu";
 import Container from "@mui/material/Container";
 import MenuItem from "@mui/material/MenuItem";
-import logo from "../../assets/logo/logoskull.png";
+import logo from "../../assets/logo/logoskull.webp";
 import LanguageSelector from "../LanguageSelector/LanguageSelector";
 import { useAuth } from "../../hooks/useAuth";
 import { supabase } from "../../lib/supabase";
@@ -50,7 +50,7 @@ function Nav() {
   //get the headings
   const headings = dictionary.nav;
   return (
-    <AppBar position="static" className="bg-gray-900 max-w-screen-xl mx-auto ">
+    <AppBar position="static" className="font-oswald bg-gray-900 max-w-screen-xl mx-auto ">
       <Container maxWidth="2xl" className="bg-gray-900">
         <Toolbar disableGutters>
           <Typography
@@ -111,13 +111,13 @@ function Nav() {
                 <MenuItem onClick={handleCloseNavMenu} key={i.id}>
                   {i.link === "contact" ? (
                     <Link to="/contact">
-                      <Typography className="text-black " sx={{ minWidth: 100 }}>
+                      <Typography className="text-black " sx={{ minWidth: 100, fontFamily: "Oswald" }}>
                         {i.title}
                       </Typography>
                     </Link>
                   ) : (
                     <a href={`/#${i.link}`}>
-                      <Typography className="text-black " sx={{ minWidth: 100 }}>
+                      <Typography className="text-black " sx={{ minWidth: 100, fontFamily: "Oswald" }}>
                         {i.title}
                       </Typography>
                     </a>
@@ -126,7 +126,7 @@ function Nav() {
               ))}
 
               <MenuItem>
-                <LanguageSelector styling="border-none bg-white font-Roboto" />
+                <LanguageSelector styling="border-none bg-white font-oswald" />
               </MenuItem>
             </Menu>
           </Box>
@@ -161,19 +161,19 @@ function Nav() {
             {headings.map((i) =>
               i.link === "contact" ? (
                 <Link to="/contact" key={i.id}>
-                  <Typography className="text-white flex justify-center" sx={{ minWidth: 100 }}>
+                  <Typography className="text-white flex justify-center" sx={{ minWidth: 100, fontFamily: "Oswald" }}>
                     {i.title}
                   </Typography>
                 </Link>
               ) : (
                 <a href={`/#${i.link}`} key={i.id}>
-                  <Typography className="text-white flex justify-center" sx={{ minWidth: 100 }}>
+                  <Typography className="text-white flex justify-center" sx={{ minWidth: 100, fontFamily: "Oswald" }}>
                     {i.title}
                   </Typography>
                 </a>
               ),
             )}
-            <LanguageSelector styling="border-none bg-gray-900 font-Roboto px-8" />
+            <LanguageSelector styling="border-none bg-gray-900 font-oswald px-8" />
           </Box>
 
           <Menu
