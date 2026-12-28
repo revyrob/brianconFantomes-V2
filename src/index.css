@@ -35,3 +35,11 @@ a{
   color:black;
 }
 
+
+
+/* Readable placeholder text in the dark form fields */
+input.bg-gray-700::placeholder,
+textarea.bg-gray-700::placeholder {
+  color: #b8bec9;
+  opacity: 1;
+}
