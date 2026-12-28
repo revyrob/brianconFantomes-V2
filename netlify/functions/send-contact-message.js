@@ -110,7 +110,8 @@ exports.handler = async (event) => {
       return { statusCode: 400, body: JSON.stringify({ error: "Message too long" }) };
     }
 
-    await resend.emails.send({
+    // Resend returns API errors instead of throwing them
+    const { error: sendError } = await resend.emails.send({
       from: "Briançon Fantômes <noreply@brianconfantomes.com>",
       to: "brianconfantomes@gmail.com",
       replyTo: email,
@@ -132,6 +133,9 @@ exports.handler = async (event) => {
         </div>
       `,
     });
+    if (sendError) {
+      throw new Error(`Resend rejected the email: ${sendError.name} - ${sendError.message}`);
+    }
 
     return {
       statusCode: 200,

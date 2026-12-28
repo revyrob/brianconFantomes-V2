@@ -142,6 +142,7 @@
   "submitted": "Formulaire envoyé avec succès",
   "contact": {
     "title": "Contactez-nous",
+    "intro": "Une question ou un problème avec l'application ? Écrivez-nous à :",
     "back": "← Retour à l'accueil",
     "reasonLabel": "Raison",
     "emailLabel": "Email",
