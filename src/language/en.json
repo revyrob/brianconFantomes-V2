@@ -143,6 +143,7 @@
   "submitted": "Form submitted successfully",
   "contact": {
     "title": "Contact us",
+    "intro": "Have a question or a problem with the app? Email us at:",
     "back": "← Back to home",
     "reasonLabel": "Reason",
     "emailLabel": "Email",
