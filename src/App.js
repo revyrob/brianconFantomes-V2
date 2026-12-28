@@ -12,7 +12,6 @@ import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword/ResetPassword";
 import CookieBanner from "./components/CookieBanner/CookieBanner";
 import { LanguageProvider } from "./Language";
-import RouteMap from "./components/Map/RouteMap";
 
 function ScrollToHash() {
   const { hash } = useLocation();
