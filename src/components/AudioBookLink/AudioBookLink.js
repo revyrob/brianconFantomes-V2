@@ -87,7 +87,9 @@ function AudioBookLink() {
                   onClick={() => setSelectedProduct(true)}
                   className="bg-yellow-400 text-gray-900 font-bold px-8 py-3 rounded-full hover:bg-yellow-300 transition-colors"
                 >
-                  Login to Paid Account
+                  {isFrench
+                    ? "Se connecter à mon compte payant"
+                    : "Login to Paid Account"}
                 </button>
               ) : null}
             </div>
