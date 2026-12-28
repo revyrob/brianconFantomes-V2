@@ -2,7 +2,7 @@ import Info from "../../components/Info/Info";
 import FAQ from "../../components/FAQ/FAQ";
 import Carousel from "../../components/Carousel/carousel";
 import AudioBookLink from "../../components/AudioBookLink/AudioBookLink";
-import RouteMap from "../../components/Map/RouteMap";
+import IllustratedMap from "../../components/Map/IllustratedMap";
 import Credits from "../../components/Credits/Credits";
 
 function HomePage() {
@@ -12,7 +12,7 @@ function HomePage() {
       <Info />
 
       <div className="max-w-3xl mx-auto">
-        <RouteMap />
+        <IllustratedMap />
       </div>
       <AudioBookLink />
       <Credits />
