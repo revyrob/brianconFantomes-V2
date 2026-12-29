@@ -893,8 +893,13 @@ var require_decode_strings = __commonJS({
       }
       return arrayBuffer;
     }
+    var charsetAliases = /* @__PURE__ */ new Map([
+      ["iso-8859-8-i", "iso-8859-8"],
+      ["iso-8859-8-e", "iso-8859-8"]
+    ]);
     function getDecoder(charset) {
-      charset = charset || "utf8";
+      charset = (charset || "utf8").trim().toLowerCase();
+      charset = charsetAliases.get(charset) || charset;
       let decoder;
       try {
         decoder = new TextDecoder(charset);
@@ -1454,6 +1459,7 @@ var require_mime_node = __commonJS({
         }
         await this.finalizeChildNodes();
         this.content = this.contentDecoder ? await this.contentDecoder.finalize() : null;
+        this.contentDecoder = false;
         this.state = "finished";
       }
       async finalizeChildNodes() {
@@ -4696,20 +4702,41 @@ var require_postal_mime = __commonJS({
     var import_base64_encoder = require_base64_encoder();
     var MAX_NESTING_DEPTH = 256;
     var MAX_HEADERS_SIZE = 2 * 1024 * 1024;
+    var MAX_RFC822_NESTING_DEPTH = 10;
     function toCamelCase(key2) {
       return key2.replace(/-(.)/g, (o, c) => c.toUpperCase());
     }
+    function parseLimitOption(value, defaultValue, name) {
+      if (value === void 0 || value === null) {
+        return defaultValue;
+      }
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+        throw new TypeError(`${name} must be a non-negative integer`);
+      }
+      return value;
+    }
     var PostalMime = class _PostalMime {
-      static parse(buf, options) {
+      // async so that an invalid option rejects the returned promise instead of throwing
+      // synchronously, which would escape a `.catch()` chain
+      static async parse(buf, options) {
         const parser = new _PostalMime(options);
         return parser.parse(buf);
       }
-      constructor(options) {
+      // rfc822NestingDepth is internal state that nested parsers receive from their parent.
+      // It is deliberately a separate argument rather than an option, so that forwarding a
+      // caller supplied options object can not seed it and switch the recursion limit off.
+      constructor(options, rfc822NestingDepth = 0) {
         this.options = options || {};
         this.mimeOptions = {
-          maxNestingDepth: this.options.maxNestingDepth || MAX_NESTING_DEPTH,
-          maxHeadersSize: this.options.maxHeadersSize || MAX_HEADERS_SIZE
+          maxNestingDepth: parseLimitOption(this.options.maxNestingDepth, MAX_NESTING_DEPTH, "maxNestingDepth"),
+          maxHeadersSize: parseLimitOption(this.options.maxHeadersSize, MAX_HEADERS_SIZE, "maxHeadersSize")
         };
+        this.maxRfc822NestingDepth = parseLimitOption(
+          this.options.maxRfc822NestingDepth,
+          MAX_RFC822_NESTING_DEPTH,
+          "maxRfc822NestingDepth"
+        );
+        this.rfc822NestingDepth = rfc822NestingDepth;
         this.root = this.currentNode = new import_mime_node.default({
           postalMime: this,
           ...this.mimeOptions
@@ -4810,8 +4837,20 @@ var require_postal_mime = __commonJS({
           alternative = alternative || false;
           related = related || false;
           if (!node.contentType.multipart) {
-            if (this.isInlineMessageRfc822(node) && !forceRfc822Attachments) {
-              const subParser = new _PostalMime();
+            const inlineRfc822 = this.isInlineMessageRfc822(node) && !forceRfc822Attachments;
+            const rfc822DepthExceeded = inlineRfc822 && this.rfc822NestingDepth >= this.maxRfc822NestingDepth;
+            if (inlineRfc822 && !rfc822DepthExceeded) {
+              const subParser = new _PostalMime(
+                {
+                  // Only the limits are inherited. Options that decide how a part
+                  // is classified stay with the parser that was configured.
+                  ...this.mimeOptions,
+                  maxRfc822NestingDepth: this.maxRfc822NestingDepth,
+                  // attachments are encoded by the parent parser, keep raw buffers here
+                  attachmentEncoding: "arraybuffer"
+                },
+                this.rfc822NestingDepth + 1
+              );
               node.subMessage = await subParser.parse(node.content);
               if (!textMap.has(node)) {
                 textMap.set(node, {});
@@ -4852,8 +4891,11 @@ var require_postal_mime = __commonJS({
                 mimeType: node.contentType.parsed.value,
                 disposition: ((_e = (_d = node.contentDisposition) == null ? void 0 : _d.parsed) == null ? void 0 : _e.value) || null
               };
-              if (related && node.contentId) {
+              if (related && node.contentId && !rfc822DepthExceeded) {
                 attachment.related = true;
+              }
+              if (rfc822DepthExceeded) {
+                attachment.rfc822DepthExceeded = true;
               }
               if (node.contentDescription) {
                 attachment.description = node.contentDescription;
@@ -5144,41 +5186,6 @@ var require_postal_mime = __commonJS({
     var defaultExport;
     var namedExports;
     var key;
-  }
-});
-
-// node_modules/standardwebhooks/dist/timing_safe_equal.js
-var require_timing_safe_equal = __commonJS({
-  "node_modules/standardwebhooks/dist/timing_safe_equal.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.timingSafeEqual = void 0;
-    function assert(expr, msg = "") {
-      if (!expr) {
-        throw new Error(msg);
-      }
-    }
-    function timingSafeEqual(a, b) {
-      if (a.byteLength !== b.byteLength) {
-        return false;
-      }
-      if (!(a instanceof DataView)) {
-        a = new DataView(ArrayBuffer.isView(a) ? a.buffer : a);
-      }
-      if (!(b instanceof DataView)) {
-        b = new DataView(ArrayBuffer.isView(b) ? b.buffer : b);
-      }
-      assert(a instanceof DataView);
-      assert(b instanceof DataView);
-      const length = a.byteLength;
-      let out = 0;
-      let i = -1;
-      while (++i < length) {
-        out |= a.getUint8(i) ^ b.getUint8(i);
-      }
-      return out === 0;
-    }
-    exports2.timingSafeEqual = timingSafeEqual;
   }
 });
 
@@ -5819,15 +5826,49 @@ var require_sha256 = __commonJS({
   }
 });
 
+// node_modules/standardwebhooks/dist/timing_safe_equal.js
+var require_timing_safe_equal = __commonJS({
+  "node_modules/standardwebhooks/dist/timing_safe_equal.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.timingSafeEqual = timingSafeEqual;
+    function assert(expr, msg = "") {
+      if (!expr) {
+        throw new Error(msg);
+      }
+    }
+    function timingSafeEqual(a, b) {
+      if (a.byteLength !== b.byteLength) {
+        return false;
+      }
+      if (!(a instanceof DataView)) {
+        a = new DataView(ArrayBuffer.isView(a) ? a.buffer : a);
+      }
+      if (!(b instanceof DataView)) {
+        b = new DataView(ArrayBuffer.isView(b) ? b.buffer : b);
+      }
+      assert(a instanceof DataView);
+      assert(b instanceof DataView);
+      const length = a.byteLength;
+      let out = 0;
+      let i = -1;
+      while (++i < length) {
+        out |= a.getUint8(i) ^ b.getUint8(i);
+      }
+      return out === 0;
+    }
+  }
+});
+
 // node_modules/standardwebhooks/dist/index.js
 var require_dist = __commonJS({
   "node_modules/standardwebhooks/dist/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.Webhook = exports2.WebhookVerificationError = void 0;
-    var timing_safe_equal_1 = require_timing_safe_equal();
     var base64 = require_base64();
     var sha256 = require_sha256();
+    var timing_safe_equal_1 = require_timing_safe_equal();
     var WEBHOOK_TOLERANCE_IN_SECONDS = 5 * 60;
     var ExtendableError = class _ExtendableError extends Error {
       constructor(message) {
@@ -5847,9 +5888,6 @@ var require_dist = __commonJS({
     exports2.WebhookVerificationError = WebhookVerificationError;
     var Webhook = class _Webhook {
       constructor(secret, options) {
-        if (!secret) {
-          throw new Error("Secret can't be empty.");
-        }
         if ((options === null || options === void 0 ? void 0 : options.format) === "raw") {
           if (secret instanceof Uint8Array) {
             this.key = secret;
@@ -5865,15 +5903,20 @@ var require_dist = __commonJS({
           }
           this.key = base64.decode(secret);
         }
-      }
-      verify(payload, headers_) {
-        const headers = {};
-        for (const key of Object.keys(headers_)) {
-          headers[key.toLowerCase()] = headers_[key];
+        if (this.key.length === 0) {
+          throw new Error("Secret can't be empty.");
         }
-        const msgId = headers["webhook-id"];
-        const msgSignature = headers["webhook-signature"];
-        const msgTimestamp = headers["webhook-timestamp"];
+      }
+      verify(payload, headers, options) {
+        var _a;
+        const jsonParse = (_a = options === null || options === void 0 ? void 0 : options.jsonParse) !== null && _a !== void 0 ? _a : true;
+        const normalizedHeaders = {};
+        for (const key of Object.keys(headers)) {
+          normalizedHeaders[key.toLowerCase()] = headers[key];
+        }
+        const msgId = normalizedHeaders["webhook-id"];
+        const msgSignature = normalizedHeaders["webhook-signature"];
+        const msgTimestamp = normalizedHeaders["webhook-timestamp"];
         if (!msgSignature || !msgId || !msgTimestamp) {
           throw new WebhookVerificationError("Missing required headers");
         }
@@ -5888,7 +5931,15 @@ var require_dist = __commonJS({
             continue;
           }
           if ((0, timing_safe_equal_1.timingSafeEqual)(encoder.encode(signature), encoder.encode(expectedSignature))) {
-            return JSON.parse(payload.toString());
+            const payloadString = payload.toString();
+            if (payloadString === "") {
+              return void 0;
+            }
+            if (jsonParse) {
+              return JSON.parse(payloadString);
+            } else {
+              return void 0;
+            }
           }
         }
         throw new WebhookVerificationError("No matching signature found");
@@ -5909,7 +5960,7 @@ var require_dist = __commonJS({
       verifyTimestamp(timestampHeader) {
         const now = Math.floor(Date.now() / 1e3);
         const timestamp = parseInt(timestampHeader, 10);
-        if (isNaN(timestamp)) {
+        if (Number.isNaN(timestamp)) {
           throw new WebhookVerificationError("Invalid Signature Headers");
         }
         if (now - timestamp > WEBHOOK_TOLERANCE_IN_SECONDS) {
@@ -5946,14 +5997,18 @@ var require_dist2 = __commonJS({
       }
       return to;
     };
-    var __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", {
+    var __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp2.call(mod, "default") ? __defProp2(target, "default", {
       value: mod,
       enumerable: true
     }) : target, mod));
     var postal_mime = require_postal_mime();
     postal_mime = __toESM2(postal_mime);
     var standardwebhooks = require_dist();
-    var version = "6.14.0";
+    var version = "6.28.1";
+    function buildPaginationUrl(base, options) {
+      const queryString = buildPaginationQuery(options);
+      return queryString ? `${base}?${queryString}` : base;
+    }
     function buildPaginationQuery(options) {
       const searchParams = new URLSearchParams();
       if (options.limit !== void 0) searchParams.set("limit", options.limit.toString());
@@ -5969,9 +6024,11 @@ var require_dist2 = __commonJS({
         return await this.resend.post("/api-keys", payload, options);
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/api-keys?${queryString}` : "/api-keys";
+        const url = buildPaginationUrl("/api-keys", options);
         return await this.resend.get(url);
+      }
+      async update(id, payload) {
+        return await this.resend.patch(`/api-keys/${id}`, payload);
       }
       async remove(id) {
         return await this.resend.delete(`/api-keys/${id}`);
@@ -6114,6 +6171,9 @@ var require_dist2 = __commonJS({
         if (payload.connections !== void 0) apiPayload.connections = payload.connections.map(parseConnection);
         return await this.resend.patch(`/automations/${id}`, apiPayload);
       }
+      async duplicate(id) {
+        return await this.resend.post(`/automations/${id}/duplicate`);
+      }
       async stop(id) {
         return await this.resend.post(`/automations/${id}/stop`);
       }
@@ -6157,7 +6217,7 @@ var require_dist2 = __commonJS({
       }
       return render2(node);
     }
-    var Batch = class {
+    var Batch$1 = class {
       constructor(resend) {
         this.resend = resend;
       }
@@ -6207,15 +6267,28 @@ var require_dist2 = __commonJS({
         return await this.resend.post(`/broadcasts/${id}/send`, { scheduled_at: payload?.scheduledAt });
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/broadcasts?${queryString}` : "/broadcasts";
+        const url = buildPaginationUrl("/broadcasts", options);
         return await this.resend.get(url);
       }
       async get(id) {
         return await this.resend.get(`/broadcasts/${id}`);
       }
+      async recipients(id, options) {
+        const url = `/broadcasts/${id}/recipients?${buildRecipientsQuery(options)}`;
+        return await this.resend.get(url);
+      }
+      async clickedLinks(id, options = {}) {
+        const url = buildPaginationUrl(`/broadcasts/${id}/clicked-links`, options);
+        return await this.resend.get(url);
+      }
       async remove(id) {
         return await this.resend.delete(`/broadcasts/${id}`);
+      }
+      async cancel(id) {
+        return await this.resend.post(`/broadcasts/${id}/cancel`);
+      }
+      async duplicate(id) {
+        return await this.resend.post(`/broadcasts/${id}/duplicate`);
       }
       async update(id, payload) {
         const html = payload.react ? await render(payload.react) : payload.html;
@@ -6233,6 +6306,14 @@ var require_dist2 = __commonJS({
         });
       }
     };
+    function buildRecipientsQuery(options) {
+      const { type, email, bounceType, ...pagination } = options;
+      const searchParams = new URLSearchParams(buildPaginationQuery(pagination));
+      searchParams.set("type", type);
+      if (email !== void 0) searchParams.set("email", email);
+      if (bounceType !== void 0) searchParams.set("bounce_type", bounceType);
+      return searchParams.toString();
+    }
     function parseContactPropertyFromApi(contactProperty) {
       return {
         id: contactProperty.id,
@@ -6259,8 +6340,7 @@ var require_dist2 = __commonJS({
         return await this.resend.post("/contact-properties", apiOptions);
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/contact-properties?${queryString}` : "/contact-properties";
+        const url = buildPaginationUrl("/contact-properties", options);
         const response = await this.resend.get(url);
         if (response.data) return {
           data: {
@@ -6375,9 +6455,7 @@ var require_dist2 = __commonJS({
             name: "missing_required_field"
           }
         };
-        const identifier = options.email ? options.email : options.contactId;
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/contacts/${identifier}/segments?${queryString}` : `/contacts/${identifier}/segments`;
+        const url = buildPaginationUrl(`/contacts/${options.email ? options.email : options.contactId}/segments`, options);
         return await this.resend.get(url);
       }
       async add(options) {
@@ -6434,9 +6512,7 @@ var require_dist2 = __commonJS({
             name: "missing_required_field"
           }
         };
-        const identifier = options.email ? options.email : options.id;
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/contacts/${identifier}/topics?${queryString}` : `/contacts/${identifier}/topics`;
+        const url = buildPaginationUrl(`/contacts/${options.email ? options.email : options.id}/topics`, options);
         return this.resend.get(url);
       }
     };
@@ -6479,12 +6555,10 @@ var require_dist2 = __commonJS({
       async list(options = {}) {
         const segmentId = options.segmentId ?? options.audienceId;
         if (!segmentId) {
-          const queryString2 = buildPaginationQuery(options);
-          const url2 = queryString2 ? `/contacts?${queryString2}` : "/contacts";
+          const url2 = buildPaginationUrl("/contacts", options);
           return await this.resend.get(url2);
         }
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/segments/${segmentId}/contacts?${queryString}` : `/segments/${segmentId}/contacts`;
+        const url = buildPaginationUrl(`/segments/${segmentId}/contacts`, options);
         return await this.resend.get(url);
       }
       async get(options) {
@@ -6581,8 +6655,7 @@ var require_dist2 = __commonJS({
         return await this.resend.post("/domains", parseDomainToApiOptions(payload), options);
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/domains?${queryString}` : "/domains";
+        const url = buildPaginationUrl("/domains", options);
         return await this.resend.get(url);
       }
       async get(id) {
@@ -6614,8 +6687,7 @@ var require_dist2 = __commonJS({
       }
       async list(options) {
         const { emailId } = options;
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/emails/${emailId}/attachments?${queryString}` : `/emails/${emailId}/attachments`;
+        const url = buildPaginationUrl(`/emails/${emailId}/attachments`, options);
         return await this.resend.get(url);
       }
     };
@@ -6629,8 +6701,7 @@ var require_dist2 = __commonJS({
       }
       async list(options) {
         const { emailId } = options;
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/emails/receiving/${emailId}/attachments?${queryString}` : `/emails/receiving/${emailId}/attachments`;
+        const url = buildPaginationUrl(`/emails/receiving/${emailId}/attachments`, options);
         return await this.resend.get(url);
       }
     };
@@ -6647,11 +6718,10 @@ var require_dist2 = __commonJS({
         return await this.resend.get(path);
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/emails/receiving?${queryString}` : "/emails/receiving";
+        const url = buildPaginationUrl("/emails/receiving", options);
         return await this.resend.get(url);
       }
-      async forward(options) {
+      async forward(options, requestOptions = {}) {
         const { emailId, to, from } = options;
         const passthrough = options.passthrough !== false;
         const emailResponse = await this.get(emailId);
@@ -6666,7 +6736,7 @@ var require_dist2 = __commonJS({
           to,
           from,
           subject: originalSubject
-        });
+        }, requestOptions);
         const forwardSubject = originalSubject.startsWith("Fwd:") ? originalSubject : `Fwd: ${originalSubject}`;
         return this.forwardWrapped(email, {
           to,
@@ -6674,9 +6744,9 @@ var require_dist2 = __commonJS({
           subject: forwardSubject,
           text: "text" in options ? options.text : void 0,
           html: "html" in options ? options.html : void 0
-        });
+        }, requestOptions);
       }
-      async forwardPassthrough(email, options) {
+      async forwardPassthrough(email, options, requestOptions) {
         const { to, from, subject } = options;
         if (!email.raw?.download_url) return {
           data: null,
@@ -6715,9 +6785,9 @@ var require_dist2 = __commonJS({
           text: parsed.text || void 0,
           html: parsed.html || void 0,
           attachments: attachments.length > 0 ? attachments : void 0
-        });
+        }, requestOptions);
       }
-      async forwardWrapped(email, options) {
+      async forwardWrapped(email, options, requestOptions) {
         const { to, from, subject, text, html } = options;
         if (!email.raw?.download_url) return {
           data: null,
@@ -6750,7 +6820,7 @@ var require_dist2 = __commonJS({
             content: Buffer.from(rawEmailContent).toString("base64"),
             content_type: "message/rfc822"
           }]
-        });
+        }, requestOptions);
       }
     };
     var Emails = class {
@@ -6771,8 +6841,7 @@ var require_dist2 = __commonJS({
         return await this.resend.get(`/emails/${id}`);
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/emails?${queryString}` : "/emails";
+        const url = buildPaginationUrl("/emails", options);
         return await this.resend.get(url);
       }
       async update(payload) {
@@ -6781,8 +6850,32 @@ var require_dist2 = __commonJS({
       async cancel(id) {
         return await this.resend.post(`/emails/${id}/cancel`);
       }
+      async share(id, payload) {
+        return await this.resend.post(`/emails/${id}/share`, { expires_in: payload?.expiresIn });
+      }
+      async metrics(options = {}) {
+        const queryString = buildMetricsQuery(options);
+        const url = queryString ? `/emails/metrics?${queryString}` : "/emails/metrics";
+        return await this.resend.get(url);
+      }
     };
-    var Events = class {
+    function buildMetricsQuery(options) {
+      const params = {
+        start_date: options.startDate,
+        end_date: options.endDate,
+        timezone: options.timezone,
+        granularity: options.granularity,
+        metrics: options.metrics?.join(","),
+        dimensions: options.dimensions?.join(","),
+        domain_id: options.domainId?.join(","),
+        email_id: options.emailId?.join(","),
+        broadcast_id: options.broadcastId?.join(",")
+      };
+      const searchParams = new URLSearchParams();
+      for (const [key, value] of Object.entries(params)) if (value !== void 0 && value !== "") searchParams.set(key, value);
+      return searchParams.toString();
+    }
+    var Events$1 = class {
       constructor(resend) {
         this.resend = resend;
       }
@@ -6796,8 +6889,7 @@ var require_dist2 = __commonJS({
         return await this.resend.get(`/events/${encodeURIComponent(identifier)}`);
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/events?${queryString}` : "/events";
+        const url = buildPaginationUrl("/events", options);
         return await this.resend.get(url);
       }
       async update(identifier, payload) {
@@ -6812,12 +6904,23 @@ var require_dist2 = __commonJS({
         this.resend = resend;
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/logs?${queryString}` : "/logs";
+        const url = buildPaginationUrl("/logs", options);
         return await this.resend.get(url);
       }
       async get(id) {
         return await this.resend.get(`/logs/${id}`);
+      }
+    };
+    var OAuthGrants = class {
+      constructor(resend) {
+        this.resend = resend;
+      }
+      async list(options = {}) {
+        const url = buildPaginationUrl("/oauth/grants", options);
+        return await this.resend.get(url);
+      }
+      async revoke(id) {
+        return await this.resend.delete(`/oauth/grants/${id}`);
       }
     };
     var Segments = class {
@@ -6828,17 +6931,67 @@ var require_dist2 = __commonJS({
         return await this.resend.post("/segments", payload, options);
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/segments?${queryString}` : "/segments";
+        const url = buildPaginationUrl("/segments", options);
         return await this.resend.get(url);
       }
       async get(id) {
         return await this.resend.get(`/segments/${id}`);
       }
+      async update(id, payload) {
+        return await this.resend.patch(`/segments/${id}`, payload);
+      }
       async remove(id) {
         return await this.resend.delete(`/segments/${id}`);
       }
     };
+    var Batch = class {
+      constructor(resend) {
+        this.resend = resend;
+      }
+      async add(options) {
+        return this.resend.post("/suppressions/batch/add", options);
+      }
+      async remove(options) {
+        return this.resend.post("/suppressions/batch/remove", options);
+      }
+    };
+    var missingIdentifierError = () => ({
+      data: null,
+      headers: null,
+      error: {
+        message: "Missing `id` field.",
+        statusCode: null,
+        name: "missing_required_field"
+      }
+    });
+    var Suppressions = class {
+      constructor(resend) {
+        this.resend = resend;
+        this.batch = new Batch(resend);
+      }
+      async add(options) {
+        return this.resend.post("/suppressions", options);
+      }
+      async list(options = {}) {
+        const queryString = buildSuppressionsQuery(options);
+        const url = queryString ? `/suppressions?${queryString}` : "/suppressions";
+        return this.resend.get(url);
+      }
+      async get(idOrEmail) {
+        if (!idOrEmail) return missingIdentifierError();
+        return this.resend.get(`/suppressions/${encodeURIComponent(idOrEmail)}`);
+      }
+      async remove(idOrEmail) {
+        if (!idOrEmail) return missingIdentifierError();
+        return this.resend.delete(`/suppressions/${encodeURIComponent(idOrEmail)}`);
+      }
+    };
+    function buildSuppressionsQuery(options) {
+      const { origin, ...pagination } = options;
+      const searchParams = new URLSearchParams(buildPaginationQuery(pagination));
+      if (origin) searchParams.set("origin", origin);
+      return searchParams.toString();
+    }
     function getPaginationQueryProperties(options = {}) {
       const query = new URLSearchParams();
       if (options.before) query.set("before", options.before);
@@ -6965,9 +7118,39 @@ var require_dist2 = __commonJS({
         return await this.resend.delete(`/topics/${id}`);
       }
     };
+    var Attempts = class {
+      constructor(resend) {
+        this.resend = resend;
+      }
+      async list(options) {
+        const { webhookId, eventId } = options;
+        const url = buildPaginationUrl(`/webhooks/${webhookId}/events/${eventId}/attempts`, options);
+        return await this.resend.get(url);
+      }
+    };
+    var Events = class {
+      constructor(resend) {
+        this.resend = resend;
+        this.attempts = new Attempts(resend);
+      }
+      async list(options) {
+        const { webhookId } = options;
+        const url = buildPaginationUrl(`/webhooks/${webhookId}/events`, options);
+        return await this.resend.get(url);
+      }
+      async get(options) {
+        const { webhookId, eventId } = options;
+        return await this.resend.get(`/webhooks/${webhookId}/events/${eventId}`);
+      }
+      async replay(options) {
+        const { webhookId, eventId } = options;
+        return await this.resend.post(`/webhooks/${webhookId}/events/${eventId}/replay`);
+      }
+    };
     var Webhooks = class {
       constructor(resend) {
         this.resend = resend;
+        this.events = new Events(resend);
       }
       async create(payload, options = {}) {
         return await this.resend.post("/webhooks", payload, options);
@@ -6976,8 +7159,7 @@ var require_dist2 = __commonJS({
         return await this.resend.get(`/webhooks/${id}`);
       }
       async list(options = {}) {
-        const queryString = buildPaginationQuery(options);
-        const url = queryString ? `/webhooks?${queryString}` : "/webhooks";
+        const url = buildPaginationUrl("/webhooks", options);
         return await this.resend.get(url);
       }
       async update(id, payload) {
@@ -6985,6 +7167,9 @@ var require_dist2 = __commonJS({
       }
       async remove(id) {
         return await this.resend.delete(`/webhooks/${id}`);
+      }
+      async rotateSigningSecret(id) {
+        return await this.resend.post(`/webhooks/${id}/signing-secret/rotate`);
       }
       verify(payload) {
         return new standardwebhooks.Webhook(payload.webhookSecret).verify(payload.payload, {
@@ -7009,14 +7194,16 @@ var require_dist2 = __commonJS({
         this.apiKeys = new ApiKeys(this);
         this.audiences = this.segments;
         this.automations = new Automations(this);
-        this.batch = new Batch(this);
+        this.batch = new Batch$1(this);
         this.broadcasts = new Broadcasts(this);
         this.contactProperties = new ContactProperties(this);
         this.contacts = new Contacts(this);
         this.domains = new Domains(this);
         this.emails = new Emails(this);
-        this.events = new Events(this);
+        this.events = new Events$1(this);
         this.logs = new Logs(this);
+        this.oauthGrants = new OAuthGrants(this);
+        this.suppressions = new Suppressions(this);
         this.templates = new Templates(this);
         this.topics = new Topics(this);
         this.webhooks = new Webhooks(this);
@@ -7032,39 +7219,57 @@ var require_dist2 = __commonJS({
           "Content-Type": "application/json"
         });
       }
+      logError(error, path, status) {
+        if (typeof process !== "undefined" && process.env && process.env.NODE_ENV !== "production") console.error("[Resend API Error]:", {
+          ...status !== void 0 && { status },
+          error,
+          path
+        });
+      }
       async fetchRequest(path, options = {}) {
         try {
           const response = await fetch(`${this.baseUrl}${path}`, options);
           if (!response.ok) try {
             const rawError = await response.text();
+            const parsedError = JSON.parse(rawError);
+            this.logError(parsedError, path, response.status);
             return {
               data: null,
-              error: JSON.parse(rawError),
+              error: parsedError,
               headers: Object.fromEntries(response.headers.entries())
             };
           } catch (err) {
-            if (err instanceof SyntaxError) return {
-              data: null,
-              error: {
+            if (err instanceof SyntaxError) {
+              const error2 = {
                 name: "application_error",
                 statusCode: response.status,
                 message: "Internal server error. We are unable to process your request right now, please try again later."
-              },
-              headers: Object.fromEntries(response.headers.entries())
-            };
+              };
+              this.logError(error2, path, response.status);
+              return {
+                data: null,
+                error: error2,
+                headers: Object.fromEntries(response.headers.entries())
+              };
+            }
             const error = {
               message: response.statusText,
               statusCode: response.status,
               name: "application_error"
             };
-            if (err instanceof Error) return {
-              data: null,
-              error: {
+            if (err instanceof Error) {
+              const errorWithMessage = {
                 ...error,
                 message: err.message
-              },
-              headers: Object.fromEntries(response.headers.entries())
-            };
+              };
+              this.logError(errorWithMessage, path, response.status);
+              return {
+                data: null,
+                error: errorWithMessage,
+                headers: Object.fromEntries(response.headers.entries())
+              };
+            }
+            this.logError(error, path, response.status);
             return {
               data: null,
               error,
@@ -7077,13 +7282,15 @@ var require_dist2 = __commonJS({
             headers: Object.fromEntries(response.headers.entries())
           };
         } catch {
+          const error = {
+            name: "application_error",
+            statusCode: null,
+            message: "Unable to fetch data. The request could not be resolved."
+          };
+          this.logError(error, path);
           return {
             data: null,
-            error: {
-              name: "application_error",
-              statusCode: null,
-              message: "Unable to fetch data. The request could not be resolved."
-            },
+            error,
             headers: null
           };
         }
@@ -9424,6 +9631,7 @@ var require_utils = __commonJS({
     "use strict";
     var formats = require_formats();
     var getSideChannel = require_side_channel();
+    var defineProperty = require_es_define_property();
     var has = Object.prototype.hasOwnProperty;
     var isArray = Array.isArray;
     var overflowChannel = getSideChannel();
@@ -9471,6 +9679,18 @@ var require_utils = __commonJS({
       }
       return obj;
     };
+    var setProperty = function setProperty2(obj, key, value) {
+      if (key === "__proto__" && defineProperty) {
+        defineProperty(obj, key, {
+          configurable: true,
+          enumerable: true,
+          value,
+          writable: true
+        });
+      } else {
+        obj[key] = value;
+      }
+    };
     var merge = function merge2(target, source, options) {
       if (!source) {
         return target;
@@ -9478,7 +9698,10 @@ var require_utils = __commonJS({
       if (typeof source !== "object" && typeof source !== "function") {
         if (isArray(target)) {
           var nextIndex = target.length;
-          if (options && typeof options.arrayLimit === "number" && nextIndex > options.arrayLimit) {
+          if (options && typeof options.arrayLimit === "number" && nextIndex >= options.arrayLimit) {
+            if (options.throwOnLimitExceeded) {
+              throw new RangeError("Array limit exceeded. Only " + options.arrayLimit + " element" + (options.arrayLimit === 1 ? "" : "s") + " allowed in an array.");
+            }
             return markOverflow(arrayToObject(target.concat(source), options), nextIndex);
           }
           target[nextIndex] = source;
@@ -9509,6 +9732,9 @@ var require_utils = __commonJS({
         }
         var combined = [target].concat(source);
         if (options && typeof options.arrayLimit === "number" && combined.length > options.arrayLimit) {
+          if (options.throwOnLimitExceeded) {
+            throw new RangeError("Array limit exceeded. Only " + options.arrayLimit + " element" + (options.arrayLimit === 1 ? "" : "s") + " allowed in an array.");
+          }
           return markOverflow(arrayToObject(combined, options), combined.length - 1);
         }
         return combined;
@@ -9530,14 +9756,20 @@ var require_utils = __commonJS({
             target[i] = item;
           }
         });
+        if (options && typeof options.arrayLimit === "number" && target.length > options.arrayLimit) {
+          if (options.throwOnLimitExceeded) {
+            throw new RangeError("Array limit exceeded. Only " + options.arrayLimit + " element" + (options.arrayLimit === 1 ? "" : "s") + " allowed in an array.");
+          }
+          return markOverflow(arrayToObject(target, options), target.length - 1);
+        }
         return target;
       }
       return Object.keys(source).reduce(function(acc, key) {
         var value = source[key];
         if (has.call(acc, key)) {
-          acc[key] = merge2(acc[key], value, options);
+          setProperty(acc, key, merge2(acc[key], value, options));
         } else {
-          acc[key] = value;
+          setProperty(acc, key, value);
         }
         if (isOverflow(source) && !isOverflow(acc)) {
           markOverflow(acc, getMaxIndex(source));
@@ -9553,7 +9785,7 @@ var require_utils = __commonJS({
     };
     var assign = function assignSingleSource(target, source) {
       return Object.keys(source).reduce(function(acc, key) {
-        acc[key] = source[key];
+        setProperty(acc, key, source[key]);
         return acc;
       }, target);
     };
@@ -9587,6 +9819,13 @@ var require_utils = __commonJS({
       var out = "";
       for (var j = 0; j < string.length; j += limit) {
         var segment = string.length >= limit ? string.slice(j, j + limit) : string;
+        if (j + limit < string.length) {
+          var last = segment.charCodeAt(segment.length - 1);
+          if (last >= 55296 && last <= 56319) {
+            segment = segment.slice(0, -1);
+            j -= 1;
+          }
+        }
         var arr = [];
         for (var i = 0; i < segment.length; ++i) {
           var c = segment.charCodeAt(i);
@@ -9616,7 +9855,7 @@ var require_utils = __commonJS({
     };
     var compact = function compact2(value) {
       var queue = [{ obj: { o: value }, prop: "o" }];
-      var refs = [];
+      var refs = getSideChannel();
       for (var i = 0; i < queue.length; ++i) {
         var item = queue[i];
         var obj = item.obj[item.prop];
@@ -9624,9 +9863,9 @@ var require_utils = __commonJS({
         for (var j = 0; j < keys.length; ++j) {
           var key = keys[j];
           var val = obj[key];
-          if (typeof val === "object" && val !== null && refs.indexOf(val) === -1) {
+          if (typeof val === "object" && val !== null && !refs.has(val)) {
             queue[queue.length] = { obj, prop: key };
-            refs[refs.length] = val;
+            refs.set(val, true);
           }
         }
       }
@@ -9640,17 +9879,27 @@ var require_utils = __commonJS({
       if (!obj || typeof obj !== "object") {
         return false;
       }
-      return !!(obj.constructor && obj.constructor.isBuffer && obj.constructor.isBuffer(obj));
+      return !!(obj.constructor && typeof obj.constructor.isBuffer === "function" && obj.constructor.isBuffer(obj));
     };
-    var combine = function combine2(a, b, arrayLimit, plainObjects) {
+    var combine = function combine2(a, b, arrayLimit, plainObjects, throwOnLimitExceeded) {
       if (isOverflow(a)) {
-        var newIndex = getMaxIndex(a) + 1;
-        a[newIndex] = b;
+        if (throwOnLimitExceeded) {
+          throw new RangeError("Array limit exceeded. Only " + arrayLimit + " element" + (arrayLimit === 1 ? "" : "s") + " allowed in an array.");
+        }
+        var bValues = isArray(b) ? b : [b];
+        var newIndex = getMaxIndex(a);
+        for (var i = 0; i < bValues.length; ++i) {
+          newIndex += 1;
+          a[newIndex] = bValues[i];
+        }
         setMaxIndex(a, newIndex);
         return a;
       }
       var result = [].concat(a, b);
       if (result.length > arrayLimit) {
+        if (throwOnLimitExceeded) {
+          throw new RangeError("Array limit exceeded. Only " + arrayLimit + " element" + (arrayLimit === 1 ? "" : "s") + " allowed in an array.");
+        }
         return markOverflow(arrayToObject(result, { plainObjects }), result.length - 1);
       }
       return result;
@@ -9718,6 +9967,7 @@ var require_stringify = __commonJS({
       charsetSentinel: false,
       commaRoundTrip: false,
       delimiter: "&",
+      depth: Infinity,
       encode: true,
       encodeDotInKeys: false,
       encoder: utils.encode,
@@ -9737,8 +9987,11 @@ var require_stringify = __commonJS({
       return typeof v === "string" || typeof v === "number" || typeof v === "boolean" || typeof v === "symbol" || typeof v === "bigint";
     };
     var sentinel = {};
-    var stringify = function stringify2(object, prefix, generateArrayPrefix, commaRoundTrip, allowEmptyArrays, strictNullHandling, skipNulls, encodeDotInKeys, encoder, filter, sort, allowDots, serializeDate, format, formatter, encodeValuesOnly, charset, sideChannel) {
+    var stringify = function stringify2(object, prefix, generateArrayPrefix, commaRoundTrip, allowEmptyArrays, strictNullHandling, skipNulls, encodeDotInKeys, encoder, filter, sort, allowDots, serializeDate, format, formatter, encodeValuesOnly, charset, sideChannel, depth, currentDepth) {
       var obj = object;
+      if (currentDepth > depth) {
+        throw new RangeError("Input depth exceeded depth option of " + depth);
+      }
       var tmpSc = sideChannel;
       var step = 0;
       var findFlag = false;
@@ -9756,9 +10009,8 @@ var require_stringify = __commonJS({
           step = 0;
         }
       }
-      if (typeof filter === "function") {
-        obj = filter(prefix, obj);
-      } else if (obj instanceof Date) {
+      obj = typeof filter === "function" ? filter(prefix, obj) : obj;
+      if (obj instanceof Date) {
         obj = serializeDate(obj);
       } else if (generateArrayPrefix === "comma" && isArray(obj)) {
         obj = utils.maybeMap(obj, function(value2) {
@@ -9801,7 +10053,7 @@ var require_stringify = __commonJS({
       }
       var encodedPrefix = encodeDotInKeys ? String(prefix).replace(/\./g, "%2E") : String(prefix);
       var adjustedPrefix = commaRoundTrip && isArray(obj) && obj.length === 1 ? encodedPrefix + "[]" : encodedPrefix;
-      if (allowEmptyArrays && isArray(obj) && obj.length === 0) {
+      if (allowEmptyArrays && isArray(obj) && obj.length === 0 && Object.keys(obj).length === 0) {
         return adjustedPrefix + "[]";
       }
       for (var j = 0; j < objKeys.length; ++j) {
@@ -9833,7 +10085,9 @@ var require_stringify = __commonJS({
           formatter,
           encodeValuesOnly,
           charset,
-          valueSideChannel
+          valueSideChannel,
+          depth,
+          currentDepth + 1
         ));
       }
       return values;
@@ -9888,6 +10142,7 @@ var require_stringify = __commonJS({
         charsetSentinel: typeof opts.charsetSentinel === "boolean" ? opts.charsetSentinel : defaults.charsetSentinel,
         commaRoundTrip: !!opts.commaRoundTrip,
         delimiter: typeof opts.delimiter === "undefined" ? defaults.delimiter : opts.delimiter,
+        depth: typeof opts.depth === "number" ? opts.depth : defaults.depth,
         encode: typeof opts.encode === "boolean" ? opts.encode : defaults.encode,
         encodeDotInKeys: typeof opts.encodeDotInKeys === "boolean" ? opts.encodeDotInKeys : defaults.encodeDotInKeys,
         encoder: typeof opts.encoder === "function" ? opts.encoder : defaults.encoder,
@@ -9935,9 +10190,10 @@ var require_stringify = __commonJS({
         if (options.skipNulls && value === null) {
           continue;
         }
+        var encodedKey = options.encodeDotInKeys ? String(key).replace(/\./g, "%2E") : String(key);
         pushToArray(keys, stringify(
           value,
-          key,
+          encodedKey,
           generateArrayPrefix,
           commaRoundTrip,
           options.allowEmptyArrays,
@@ -9953,7 +10209,9 @@ var require_stringify = __commonJS({
           options.formatter,
           options.encodeValuesOnly,
           options.charset,
-          sideChannel
+          sideChannel,
+          options.depth,
+          0
         ));
       }
       var joined = keys.join(options.delimiter);
@@ -10008,6 +10266,17 @@ var require_parse = __commonJS({
     };
     var parseArrayValue = function(val, options, currentArrayLength) {
       if (val && typeof val === "string" && options.comma && val.indexOf(",") > -1) {
+        if (options.throwOnLimitExceeded) {
+          var commaCount = 0;
+          var commaIndex = val.indexOf(",");
+          while (commaIndex > -1) {
+            commaCount += 1;
+            if (commaCount >= options.arrayLimit) {
+              throw new RangeError("Array limit exceeded. Only " + options.arrayLimit + " element" + (options.arrayLimit === 1 ? "" : "s") + " allowed in an array.");
+            }
+            commaIndex = val.indexOf(",", commaIndex + 1);
+          }
+        }
         return val.split(",");
       }
       if (options.throwOnLimitExceeded && currentArrayLength >= options.arrayLimit) {
@@ -10079,10 +10348,7 @@ var require_parse = __commonJS({
           val = isArray(val) ? [val] : val;
         }
         if (options.comma && isArray(val) && val.length > options.arrayLimit) {
-          if (options.throwOnLimitExceeded) {
-            throw new RangeError("Array limit exceeded. Only " + options.arrayLimit + " element" + (options.arrayLimit === 1 ? "" : "s") + " allowed in an array.");
-          }
-          val = utils.combine([], val, options.arrayLimit, options.plainObjects);
+          val = utils.combine([], val, options.arrayLimit, options.plainObjects, options.throwOnLimitExceeded);
         }
         if (key !== null) {
           var existing = has.call(obj, key);
@@ -10091,7 +10357,8 @@ var require_parse = __commonJS({
               obj[key],
               val,
               options.arrayLimit,
-              options.plainObjects
+              options.plainObjects,
+              options.throwOnLimitExceeded
             );
           } else if (!existing || options.duplicates === "last") {
             obj[key] = val;
@@ -10118,7 +10385,8 @@ var require_parse = __commonJS({
               [],
               leaf,
               options.arrayLimit,
-              options.plainObjects
+              options.plainObjects,
+              options.throwOnLimitExceeded
             );
           }
         } else {

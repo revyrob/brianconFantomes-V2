@@ -16,6 +16,12 @@ const CHAPTER_NAMES = [
 ];
 
 const AUDIO_CACHE = "briancon-audio-v1";
+const SKIP_SECONDS = 10;
+
+function formatTime(seconds) {
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
 
 function AudioPlayer({ product }) {
   const { userLanguage } = useContext(LanguageContext);
@@ -25,7 +31,8 @@ function AudioPlayer({ product }) {
   const [playingChapter, setPlayingChapter] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [loadingChapter, setLoadingChapter] = useState(null);
-  const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [cachedChapters, setCachedChapters] = useState(new Set());
   const [playError, setPlayError] = useState(null);
   const [lightboxChapter, setLightboxChapter] = useState(null);
@@ -84,8 +91,21 @@ function AudioPlayer({ product }) {
     }
     setPlayingChapter(null);
     setIsPlaying(false);
-    setProgress(0);
+    setCurrentTime(0);
+    setDuration(0);
   }, [activeLang]);
+
+  function seekTo(seconds) {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(audio.duration)) return;
+    const target = Math.min(Math.max(seconds, 0), audio.duration);
+    audio.currentTime = target;
+    setCurrentTime(target);
+  }
+
+  function skipBy(seconds) {
+    if (audioRef.current) seekTo(audioRef.current.currentTime + seconds);
+  }
 
   async function handleChapterClick(chapter) {
     // Toggle play/pause for the current chapter
@@ -182,14 +202,23 @@ function AudioPlayer({ product }) {
       // console.log("[audio] 11. creating Audio element");
       const audio = new Audio(audioUrl);
       audioRef.current = audio;
+      setCurrentTime(0);
+      setDuration(0);
 
+      // A replaced element can still fire a late event, so ignore stale ones
       audio.addEventListener("timeupdate", () => {
-        if (audio.duration) setProgress(audio.currentTime / audio.duration);
+        if (audioRef.current === audio) setCurrentTime(audio.currentTime);
+      });
+      audio.addEventListener("durationchange", () => {
+        if (audioRef.current === audio && Number.isFinite(audio.duration)) {
+          setDuration(audio.duration);
+        }
       });
       audio.addEventListener("ended", () => {
+        if (audioRef.current !== audio) return;
         setPlayingChapter(null);
         setIsPlaying(false);
-        setProgress(0);
+        setCurrentTime(0);
       });
 
       // console.log("[audio] 12. calling audio.play()");
@@ -233,23 +262,61 @@ function AudioPlayer({ product }) {
 
       {/* Now playing bar */}
       {playingChapter && (
-        <div className="bg-gray-700 rounded-xl p-4 mb-4 flex items-center gap-4">
-          <button
-            onClick={() => handleChapterClick(playingChapter)}
-            className="bg-yellow-400 text-gray-900 rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 text-lg"
-          >
-            {isPlaying ? "⏸" : "▶"}
-          </button>
-          <div className="flex-1 min-w-0">
-            <p className="text-white text-sm font-medium truncate mb-1">
-              Ch.{playingChapter} — {CHAPTER_NAMES[playingChapter - 1]}
-            </p>
-            <div className="w-full bg-gray-600 rounded-full h-1.5">
-              <div
-                className="bg-yellow-400 h-1.5 rounded-full transition-all"
-                style={{ width: `${Math.round(progress * 100)}%` }}
-              />
-            </div>
+        <div className="bg-gray-700 rounded-xl p-4 mb-4">
+          <p className="text-white text-sm font-medium truncate text-center">
+            Ch.{playingChapter} — {CHAPTER_NAMES[playingChapter - 1]}
+          </p>
+          <input
+            type="range"
+            min={0}
+            max={duration || 1}
+            step="any"
+            value={Math.min(currentTime, duration || 1)}
+            disabled={!duration}
+            onChange={(e) => seekTo(Number(e.target.value))}
+            aria-label={isFrenchUI ? "Position de lecture" : "Playback position"}
+            aria-valuetext={`${formatTime(currentTime)} / ${formatTime(duration)}`}
+            className="block w-full h-8 accent-yellow-400 cursor-pointer"
+          />
+          <div className="flex justify-between text-gray-300 text-xs font-mono">
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(duration)}</span>
+          </div>
+          <div className="flex items-center justify-center gap-6 mt-1">
+            <button
+              type="button"
+              onClick={() => skipBy(-SKIP_SECONDS)}
+              disabled={!duration}
+              aria-label={
+                isFrenchUI
+                  ? `Reculer de ${SKIP_SECONDS} secondes`
+                  : `Back ${SKIP_SECONDS} seconds`
+              }
+              className="text-white bg-gray-600 hover:bg-gray-500 rounded-full h-11 px-4 text-sm font-medium transition-colors disabled:opacity-60"
+            >
+              −{SKIP_SECONDS}s
+            </button>
+            <button
+              type="button"
+              onClick={() => handleChapterClick(playingChapter)}
+              aria-label={isPlaying ? "Pause" : isFrenchUI ? "Lire" : "Play"}
+              className="bg-yellow-400 text-gray-900 rounded-full w-12 h-12 flex items-center justify-center flex-shrink-0 text-lg"
+            >
+              {isPlaying ? "⏸" : "▶"}
+            </button>
+            <button
+              type="button"
+              onClick={() => skipBy(SKIP_SECONDS)}
+              disabled={!duration}
+              aria-label={
+                isFrenchUI
+                  ? `Avancer de ${SKIP_SECONDS} secondes`
+                  : `Forward ${SKIP_SECONDS} seconds`
+              }
+              className="text-white bg-gray-600 hover:bg-gray-500 rounded-full h-11 px-4 text-sm font-medium transition-colors disabled:opacity-60"
+            >
+              +{SKIP_SECONDS}s
+            </button>
           </div>
         </div>
       )}

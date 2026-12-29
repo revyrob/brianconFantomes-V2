@@ -129,9 +129,15 @@
       "link": "credits"
     },
     {
+      "id": "contactFR",
+      "title": "Contact",
+      "time": "2.0",
+      "link": "contact"
+    },
+    {
       "id": "faqFR",
       "title": "FAQ",
-      "time": "2.0",
+      "time": "2.5",
       "link": "faq"
     }
   ],
@@ -143,7 +149,6 @@
   "contact": {
     "title": "Contactez-nous",
     "intro": "Une question ou un problème avec l'application ? Écrivez-nous à :",
-    "back": "← Retour à l'accueil",
     "reasonLabel": "Raison",
     "emailLabel": "Email",
     "messageLabel": "Message",
@@ -160,7 +165,25 @@
     "tourReady": "Votre visite est prête !",
     "openButton": "Ouvrir la visite payée",
     "title": "Vos chapitres audio",
-    "back": "← Retour à l'accueil"
+    "back": "← Retour à l'accueil",
+    "addFr": "Ajouter la version française",
+    "addEn": "Ajouter la version anglaise",
+    "addDescrip": "Écoutez dans les deux langues, avec 7 jours d'accès aux deux à partir d'aujourd'hui.",
+    "addButton": "Acheter",
+    "addedFr": "La version française a été ajoutée. Changez de langue ci-dessous.",
+    "addedEn": "La version anglaise a été ajoutée. Changez de langue ci-dessous."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "intro": "Cette page n'existe pas ou a été déplacée.",
+    "home": "Retour à l'accueil"
+  },
+  "crash": {
+    "title": "Une erreur est survenue",
+    "intro": "Recharger la page suffit généralement à résoudre le problème.",
+    "reload": "Recharger la page",
+    "home": "Retour à l'accueil",
+    "help": "Le problème persiste, ou vous n'arrivez pas à ouvrir une visite déjà payée ? Écrivez-nous à :"
   },
   "cookieBanner": {
     "text": "Nous utilisons des cookies pour Google Analytics afin de comprendre comment les visiteurs utilisent ce site.",

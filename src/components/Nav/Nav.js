@@ -1,5 +1,4 @@
 import React, { useContext } from "react";
-import { Link } from "react-router-dom";
 import { LanguageContext } from "../../Language";
 import { useState } from "react";
 import AppBar from "@mui/material/AppBar";
@@ -107,21 +106,18 @@ function Nav() {
                 display: { xs: "block", md: "none" },
               }}
             >
+              <MenuItem component="a" href="/#tour" onClick={handleCloseNavMenu}>
+                <span className="w-full text-white bg-red-700 font-oswald font-medium rounded-lg text-lg px-3 py-1.5 text-center">
+                  {dictionary.button}
+                </span>
+              </MenuItem>
               {headings.map((i) => (
                 <MenuItem onClick={handleCloseNavMenu} key={i.id}>
-                  {i.link === "contact" ? (
-                    <Link to="/contact">
-                      <Typography className="text-black " sx={{ minWidth: 100, fontFamily: "Oswald" }}>
-                        {i.title}
-                      </Typography>
-                    </Link>
-                  ) : (
-                    <a href={`/#${i.link}`}>
-                      <Typography className="text-black " sx={{ minWidth: 100, fontFamily: "Oswald" }}>
-                        {i.title}
-                      </Typography>
-                    </a>
-                  )}
+                  <a href={`/#${i.link}`}>
+                    <Typography className="text-black " sx={{ minWidth: 100, fontFamily: "Oswald" }}>
+                      {i.title}
+                    </Typography>
+                  </a>
                 </MenuItem>
               ))}
 
@@ -158,21 +154,13 @@ function Nav() {
             className="flex justify-left items-center"
             sx={{ flexGrow: 1, display: { xs: "none", md: "flex" } }}
           >
-            {headings.map((i) =>
-              i.link === "contact" ? (
-                <Link to="/contact" key={i.id}>
-                  <Typography className="text-white flex justify-center" sx={{ minWidth: 100, fontFamily: "Oswald" }}>
-                    {i.title}
-                  </Typography>
-                </Link>
-              ) : (
-                <a href={`/#${i.link}`} key={i.id}>
-                  <Typography className="text-white flex justify-center" sx={{ minWidth: 100, fontFamily: "Oswald" }}>
-                    {i.title}
-                  </Typography>
-                </a>
-              ),
-            )}
+            {headings.map((i) => (
+              <a href={`/#${i.link}`} key={i.id}>
+                <Typography className="text-white flex justify-center" sx={{ minWidth: 100, fontFamily: "Oswald" }}>
+                  {i.title}
+                </Typography>
+              </a>
+            ))}
             <LanguageSelector styling="border-none bg-gray-900 font-oswald px-8" />
           </Box>
 
@@ -234,9 +222,11 @@ function Nav() {
             </Box>
           )}
 
-          <a href="#tour">
+          {/* Below md this lives in the hamburger menu instead */}
+          <a href="/#tour">
             <Box
               sx={{
+                display: { xs: "none", md: "block" },
                 flexGrow: 0,
                 marginTop: ".375rem",
                 marginBottom: ".375rem",
