@@ -1,7 +1,6 @@
 import { useContext } from "react";
 import { LanguageContext } from "../../Language";
-
-const CONTACT_EMAIL = "brianconfantomes@gmail.com";
+import { CONTACT_EMAIL } from "../../lib/contactEmail";
 
 // Shows the contact address. The previous form (send-contact-message function)
 // is in git history.

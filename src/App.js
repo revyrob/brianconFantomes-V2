@@ -9,7 +9,9 @@ import AudioBookLink from "./components/AudioBookLink/AudioBookLink";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword/ResetPassword";
+import NotFound from "./pages/NotFound/NotFound";
 import CookieBanner from "./components/CookieBanner/CookieBanner";
+import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 import { LanguageProvider } from "./Language";
 
 function ScrollToHash() {
@@ -41,26 +43,38 @@ function ScrollToHash() {
   return null;
 }
 
+// Keeps the menu and footer when a page crashes, and clears the error when the
+// visitor moves to another page
+function PageErrorBoundary({ children }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>;
+}
+
 function App() {
   return (
-    <BrowserRouter>
-      <LanguageProvider>
-        <div className="bg-gray-900">
-          <Nav />
-        </div>
-        <ScrollToHash />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          {/* Contact is now a homepage section; keep old links working */}
-          <Route path="/contact" element={<Navigate to="/#contact" replace />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-        </Routes>
-        <Footer />
-        <CookieBanner />
-      </LanguageProvider>
-    </BrowserRouter>
+    <ErrorBoundary fullScreen>
+      <BrowserRouter>
+        <LanguageProvider>
+          <div className="bg-gray-900">
+            <Nav />
+          </div>
+          <ScrollToHash />
+          <PageErrorBoundary>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              {/* Contact is now a homepage section; keep old links working */}
+              <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </PageErrorBoundary>
+          <Footer />
+          <CookieBanner />
+        </LanguageProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 

@@ -173,6 +173,18 @@
     "addedFr": "La version française a été ajoutée. Changez de langue ci-dessous.",
     "addedEn": "La version anglaise a été ajoutée. Changez de langue ci-dessous."
   },
+  "notFound": {
+    "title": "Page introuvable",
+    "intro": "Cette page n'existe pas ou a été déplacée.",
+    "home": "Retour à l'accueil"
+  },
+  "crash": {
+    "title": "Une erreur est survenue",
+    "intro": "Recharger la page suffit généralement à résoudre le problème.",
+    "reload": "Recharger la page",
+    "home": "Retour à l'accueil",
+    "help": "Le problème persiste, ou vous n'arrivez pas à ouvrir une visite déjà payée ? Écrivez-nous à :"
+  },
   "cookieBanner": {
     "text": "Nous utilisons des cookies pour Google Analytics afin de comprendre comment les visiteurs utilisent ce site.",
     "accept": "Accepter",
