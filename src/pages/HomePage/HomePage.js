@@ -4,6 +4,7 @@ import Carousel from "../../components/Carousel/carousel";
 import AudioBookLink from "../../components/AudioBookLink/AudioBookLink";
 import IllustratedMap from "../../components/Map/IllustratedMap";
 import Credits from "../../components/Credits/Credits";
+import Contact from "../../components/Contact/Contact";
 
 function HomePage() {
   return (
@@ -16,6 +17,7 @@ function HomePage() {
       </div>
       <AudioBookLink />
       <Credits />
+      <Contact />
       <FAQ />
     </>
   );

@@ -24,9 +24,15 @@
       "link": "credits"
     },
     {
+      "id": "contactEN",
+      "title": "Contact",
+      "time": "2.0",
+      "link": "contact"
+    },
+    {
       "id": "faqEN",
       "title": "FAQ",
-      "time": "2.0",
+      "time": "2.5",
       "link": "faq"
     }
   ],
@@ -144,7 +150,6 @@
   "contact": {
     "title": "Contact us",
     "intro": "Have a question or a problem with the app? Email us at:",
-    "back": "← Back to home",
     "reasonLabel": "Reason",
     "emailLabel": "Email",
     "messageLabel": "Message",

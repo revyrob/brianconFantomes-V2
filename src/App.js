@@ -1,12 +1,11 @@
 import "./App.css";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import Footer from "./components/Footer/Footer";
 import Carousel from "./components/Carousel/carousel";
 import Nav from "./components/Nav/Nav";
 import HomePage from "./pages/HomePage/HomePage";
 import AudioBookLink from "./components/AudioBookLink/AudioBookLink";
-import ContactForm from "./pages/Contact/ContactForm";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword/ResetPassword";
@@ -33,7 +32,8 @@ function App() {
         <ScrollToHash />
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/contact" element={<ContactForm />} />
+          {/* Contact is now a homepage section; keep old links working */}
+          <Route path="/contact" element={<Navigate to="/#contact" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
