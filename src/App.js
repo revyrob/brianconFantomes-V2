@@ -17,7 +17,26 @@ function ScrollToHash() {
   useEffect(() => {
     if (!hash) return;
     const el = document.getElementById(hash.slice(1));
-    if (el) el.scrollIntoView({ behavior: "smooth" });
+    if (!el) return;
+    const scroll = () => el.scrollIntoView({ behavior: "smooth" });
+    scroll();
+
+    // Images and the map load after the first scroll and push sections down,
+    // so re-align while the page settles, unless the visitor takes over.
+    // Watch the sections, not body: body's height is fixed to the screen.
+    const observer = new ResizeObserver(scroll);
+    [...el.parentElement.children].forEach((s) => observer.observe(s));
+    const userEvents = ["wheel", "touchstart", "keydown", "pointerdown"];
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      userEvents.forEach((e) => window.removeEventListener(e, stop));
+    };
+    const timer = setTimeout(stop, 5000);
+    userEvents.forEach((e) =>
+      window.addEventListener(e, stop, { passive: true }),
+    );
+    return stop;
   }, [hash]);
   return null;
 }

@@ -165,7 +165,13 @@
     "tourReady": "Votre visite est prête !",
     "openButton": "Ouvrir la visite payée",
     "title": "Vos chapitres audio",
-    "back": "← Retour à l'accueil"
+    "back": "← Retour à l'accueil",
+    "addFr": "Ajouter la version française",
+    "addEn": "Ajouter la version anglaise",
+    "addDescrip": "Écoutez dans les deux langues, avec 7 jours d'accès aux deux à partir d'aujourd'hui.",
+    "addButton": "Acheter",
+    "addedFr": "La version française a été ajoutée. Changez de langue ci-dessous.",
+    "addedEn": "La version anglaise a été ajoutée. Changez de langue ci-dessous."
   },
   "cookieBanner": {
     "text": "Nous utilisons des cookies pour Google Analytics afin de comprendre comment les visiteurs utilisent ce site.",

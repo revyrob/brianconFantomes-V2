@@ -64,34 +64,31 @@ function AudioBookLink() {
     <section id="tour" className="bg-gray-900 px-6 py-12">
       <div className="max-w-3xl mx-auto">
         {/* Book cover + description — always visible */}
-        <div className="grid grid-cols-[auto_1fr] gap-8 items-start mb-10">
+        <div className="grid grid-cols-[auto_1fr] md:grid-rows-[auto_1fr] gap-8 items-start mb-10">
           <img
-            className="w-40 md:w-48 rounded-lg shadow-lg"
+            className="w-40 md:w-48 md:row-span-2 rounded-lg shadow-lg"
             src={dictionary.book.img}
             alt={isFrench ? "Couverture du livre audio" : "Audio book cover"}
           />
-          <div className="flex flex-col h-100 gap-8">
-            <div>
-              <h1 className="text-white font-oswald text-2xl md:text-3xl border-b-2 border-gray-600 pb-2 mb-3">
-                {dictionary.book.title}
-              </h1>
-              <p className="text-gray-300 font-oswald text-base">
-                {dictionary.book.descrip}
-              </p>
-            </div>
-            <div>
-              {!loading && !isPaid && !session ? (
-                <button
-                  onClick={() => setSelectedProduct(true)}
-                  className="bg-yellow-400 text-gray-900 font-bold px-8 py-3 rounded-full hover:bg-yellow-300 transition-colors"
-                >
-                  {isFrench
-                    ? "Se connecter à mon compte payant"
-                    : "Login to Paid Account"}
-                </button>
-              ) : null}
-            </div>
+          <div>
+            <h1 className="text-white font-oswald text-2xl md:text-3xl border-b-2 border-gray-600 pb-2 mb-3">
+              {dictionary.book.title}
+            </h1>
+            <p className="text-gray-300 font-oswald text-base">
+              {dictionary.book.descrip}
+            </p>
           </div>
+          {/* Full width below the cover on mobile, under the text on desktop */}
+          {!loading && !isPaid && !session && (
+            <button
+              onClick={() => setSelectedProduct(true)}
+              className="col-span-2 w-full md:col-span-1 md:col-start-2 md:w-auto md:justify-self-start bg-yellow-400 text-gray-900 font-bold px-8 py-3 rounded-full hover:bg-yellow-300 transition-colors"
+            >
+              {isFrench
+                ? "Se connecter à mon compte payant"
+                : "Login to Paid Account"}
+            </button>
+          )}
         </div>
 
         {/* Loading */}
