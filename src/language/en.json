@@ -166,7 +166,25 @@
     "tourReady": "Your tour is ready!",
     "openButton": "Open Paid Tour",
     "title": "Your audio chapters",
-    "back": "← Back to home"
+    "back": "← Back to home",
+    "addFr": "Add the French version",
+    "addEn": "Add the English version",
+    "addDescrip": "Listen in both languages, with 7 days of access to both from today.",
+    "addButton": "Buy",
+    "addedFr": "The French version has been added. Switch languages below.",
+    "addedEn": "The English version has been added. Switch languages below."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "intro": "This page doesn't exist or has moved.",
+    "home": "Back to home"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "intro": "Reloading the page usually fixes it.",
+    "reload": "Reload the page",
+    "home": "Back to home",
+    "help": "Still not working, or can't open a tour you paid for? Email us at:"
   },
   "cookieBanner": {
     "text": "We use cookies for Google Analytics to understand how visitors use this site.",

@@ -48,14 +48,32 @@ exports.handler = async (event) => {
       throw new Error(`Payment not completed: ${paymentIntent.status}`);
     }
 
-    const product = paymentIntent.metadata?.product;
-    if (!product) {
+    const purchased = paymentIntent.metadata?.product;
+    if (!purchased) {
       throw new Error("Payment is missing product metadata");
     }
 
     // 3. Update user_profile in Supabase (7-day access)
     const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + SEVEN_DAYS_MS);
+    let endDate = new Date(startDate.getTime() + SEVEN_DAYS_MS);
+    let product = purchased;
+
+    // If they still have access to another language, add to it, don't replace it
+    const { data: existing, error: existingError } = await supabaseAdmin
+      .from("user_profile")
+      .select("paid, product, end_date")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (existingError) {
+      throw new Error(`DB read failed: ${existingError.message}`);
+    }
+
+    const existingEnd = new Date(existing?.end_date || 0);
+    if (existing?.paid && existing.product && existingEnd > startDate) {
+      if (existing.product !== purchased) product = "both";
+      if (existingEnd > endDate) endDate = existingEnd;
+    }
 
     const { error: upsertError } = await supabaseAdmin
       .from("user_profile")

@@ -15,6 +15,7 @@
 			"longitude": -117.8121,
 			"postalCode": "V0G"
 		},
-		"timestamp": 1782406597001
-	}
+		"timestamp": 1798571939687
+	},
+	"dbConnectionString": "postgres://localhost:52090/postgres"
 }

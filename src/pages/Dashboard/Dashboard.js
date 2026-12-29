@@ -1,15 +1,35 @@
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { LanguageContext } from "../../Language";
 import { useAuth } from "../../hooks/useAuth";
 import AudioPlayer from "../../components/AudioPlayer/AudioPlayer";
+import PurchaseModal from "../../components/Purchase/PurchaseModal";
+import Flags from "../../components/Flags/Flags";
 import IllustratedMap from "../../components/Map/IllustratedMap";
 
 function Dashboard() {
   const { dictionary, userLanguage } = useContext(LanguageContext);
-  const { session, loading, isPaid, profile } = useAuth();
+  const { session, loading, isPaid, profile, refreshProfile } = useAuth();
+  const [buyingLang, setBuyingLang] = useState(null);
+  const [addedLang, setAddedLang] = useState(null);
   const isFrench = userLanguage === "fr";
   const t = dictionary.dashboard;
+
+  // The language not yet owned, if only one was purchased
+  const otherLang = { fr: "en", en: "fr" }[profile?.product];
+
+  // Back from a 3D Secure redirect: reopen the modal so it confirms the payment
+  useEffect(() => {
+    if (loading || !isPaid) return;
+    if (!new URLSearchParams(window.location.search).has("payment_intent")) {
+      return;
+    }
+    const pending = sessionStorage.getItem("pendingProduct");
+    if (pending === "fr" || pending === "en") {
+      sessionStorage.removeItem("pendingProduct");
+      setBuyingLang(pending);
+    }
+  }, [loading, isPaid]);
 
   if (loading) {
     return (
@@ -20,7 +40,13 @@ function Dashboard() {
   }
 
   if (!session || !isPaid) {
-    return <Navigate to="/" replace />;
+    // Keep the query string: it may hold a payment still to be confirmed
+    return (
+      <Navigate
+        to={{ pathname: "/", search: window.location.search }}
+        replace
+      />
+    );
   }
 
   const expiryLabel = profile?.end_date
@@ -48,8 +74,46 @@ function Dashboard() {
           </span>
         </div>
 
+        {addedLang && (
+          <p role="status" className="text-green-400 text-sm text-center mb-4">
+            {addedLang === "fr" ? t.addedFr : t.addedEn}
+          </p>
+        )}
+
         <AudioPlayer product={profile.product} />
+
+        {otherLang && (
+          <div className="max-w-2xl mx-auto bg-gray-800 border border-gray-700 rounded-xl p-5 my-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+            <div>
+              <p className="text-white font-semibold flex items-center justify-center sm:justify-start gap-3 mb-1">
+                <Flags product={otherLang} className="h-4 w-6" />
+                {otherLang === "fr" ? t.addFr : t.addEn}
+              </p>
+              <p className="text-gray-300 text-xs">{t.addDescrip}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBuyingLang(otherLang)}
+              className="w-full sm:w-auto flex-shrink-0 bg-yellow-400 text-gray-900 font-bold px-8 py-3 rounded-full hover:bg-yellow-300 transition-colors"
+            >
+              {t.addButton} — €5
+            </button>
+          </div>
+        )}
+
         <IllustratedMap className="text-white" />
+
+        {buyingLang && (
+          <PurchaseModal
+            product={buyingLang}
+            onClose={() => setBuyingLang(null)}
+            onSuccess={() => {
+              refreshProfile();
+              setAddedLang(buyingLang);
+              setBuyingLang(null);
+            }}
+          />
+        )}
       </div>
     </section>
   );

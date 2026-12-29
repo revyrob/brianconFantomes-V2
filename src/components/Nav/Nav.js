@@ -106,6 +106,11 @@ function Nav() {
                 display: { xs: "block", md: "none" },
               }}
             >
+              <MenuItem component="a" href="/#tour" onClick={handleCloseNavMenu}>
+                <span className="w-full text-white bg-red-700 font-oswald font-medium rounded-lg text-lg px-3 py-1.5 text-center">
+                  {dictionary.button}
+                </span>
+              </MenuItem>
               {headings.map((i) => (
                 <MenuItem onClick={handleCloseNavMenu} key={i.id}>
                   <a href={`/#${i.link}`}>
@@ -217,9 +222,11 @@ function Nav() {
             </Box>
           )}
 
-          <a href="#tour">
+          {/* Below md this lives in the hamburger menu instead */}
+          <a href="/#tour">
             <Box
               sx={{
+                display: { xs: "none", md: "block" },
                 flexGrow: 0,
                 marginTop: ".375rem",
                 marginBottom: ".375rem",
